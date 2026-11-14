@@ -129,6 +129,36 @@ module fifo_tb;
 
         $display("Overflow data integrity test PASSED");
 
+
+        // Test: Underflow protection
+        // FIFO should already be empty
+
+        if (!empty || count != 0)
+            $fatal(1, "FIFO must be empty before underflow test");
+
+        // Save the previous output value
+        begin
+            logic [DATA_WIDTH-1:0] previous_data;
+            previous_data = rd_data;
+
+            // Attempt to read from an empty FIFO
+            @(negedge clk);
+            rd_en = 1;
+
+            @(negedge clk);
+            rd_en = 0;
+
+            // Verify FIFO state is unchanged
+            if (!empty || full || count != 0)
+                $fatal(1, "Underflow state test FAILED");
+
+            if (rd_data !== previous_data)
+                $fatal(1, "Underflow changed read data");
+
+            $display("Underflow test PASSED");
+        end
+
+
         $finish;
     end
 
