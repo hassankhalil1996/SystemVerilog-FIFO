@@ -81,6 +81,53 @@ module fifo_tb;
 
         $display("Read test PASSED");
         $display("All basic FIFO tests PASSED");
+        
+
+        // Test: Fill the FIFO completely
+        for (int i = 0; i < DEPTH; i++) begin
+            @(negedge clk);
+            wr_en = 1;
+            wr_data = 8'(i + 1);
+        end
+
+        @(negedge clk);
+        wr_en = 0;
+
+        if (!full || empty || count != DEPTH)
+            $fatal(1, "Full test FAILED");
+
+        $display("Full test PASSED");
+
+        // Test: Attempt to write when FIFO is full
+        wr_en = 1;
+        wr_data = 8'hFF;
+
+        @(negedge clk);
+        wr_en = 0;
+
+        if (!full || count != DEPTH)
+            $fatal(1, "Overflow test FAILED");
+
+        $display("Overflow test PASSED");
+
+        // Drain FIFO and verify all original values
+        for (int i = 0; i < DEPTH; i++) begin
+            rd_en = 1;
+
+            @(negedge clk);
+            rd_en = 0;
+
+            if (rd_data !== 8'(i + 1))
+                $fatal(1, "Data mismatch at index %0d", i);
+
+            if (i < DEPTH - 1)
+                @(negedge clk);
+        end
+
+        if (!empty || count != 0)
+            $fatal(1, "FIFO not empty after draining");
+
+        $display("Overflow data integrity test PASSED");
 
         $finish;
     end
