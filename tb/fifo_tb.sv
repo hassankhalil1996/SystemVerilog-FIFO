@@ -1,0 +1,89 @@
+
+`timescale 1ns/1ps
+
+module fifo_tb;
+
+    localparam int DATA_WIDTH = 8;
+    localparam int DEPTH = 16;
+
+    logic clk = 0;
+    logic rst_n = 0;
+
+    logic wr_en = 0;
+    logic [DATA_WIDTH-1:0] wr_data = 0;
+
+    logic rd_en = 0;
+    logic [DATA_WIDTH-1:0] rd_data;
+
+    logic full;
+    logic empty;
+    logic [$clog2(DEPTH):0] count;
+
+    // Generate a clock with a 10 ns period
+    always #5 clk = ~clk;
+
+    // Instantiate the FIFO
+    fifo #(
+        .DATA_WIDTH(DATA_WIDTH),
+        .DEPTH(DEPTH)
+    ) dut (
+        .clk(clk),
+        .rst_n(rst_n),
+        .wr_en(wr_en),
+        .wr_data(wr_data),
+        .rd_en(rd_en),
+        .rd_data(rd_data),
+        .full(full),
+        .empty(empty),
+        .count(count)
+    );
+
+
+    initial begin
+        // Reset the FIFO
+        rst_n = 0;
+        wr_en = 0;
+        rd_en = 0;
+
+        repeat (2) @(negedge clk);
+        rst_n = 1;
+
+        // Check reset state
+        if (!empty || full || count != 0)
+            $fatal(1, "Reset test FAILED");
+
+        $display("Reset test PASSED");
+
+        // Write 0xA1
+        @(negedge clk);
+        wr_en = 1;
+        wr_data = 8'hA1;
+
+        @(negedge clk);
+        wr_en = 0;
+
+        if (count != 1)
+            $fatal(1, "Write test FAILED");
+
+        $display("Write test PASSED");
+
+        // Read 0xA1
+        rd_en = 1;
+
+        @(negedge clk);
+        rd_en = 0;
+
+        if (rd_data !== 8'hA1)
+            $fatal(1, "Read test FAILED");
+
+        if (!empty || count != 0)
+            $fatal(1, "Empty test FAILED");
+
+        $display("Read test PASSED");
+        $display("All basic FIFO tests PASSED");
+
+        $finish;
+    end
+
+
+endmodule
