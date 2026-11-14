@@ -206,6 +206,42 @@ module fifo_tb;
         $display("Simultaneous data integrity test PASSED");
 
 
+        // Test: Pointer wraparound
+        // FIFO should be empty before starting
+
+        if (!empty)
+            $fatal(1, "FIFO must be empty before wraparound test");
+
+        // Perform more than DEPTH write/read cycles
+        for (int i = 0; i < DEPTH * 3; i++) begin
+
+            // Write one value
+            @(negedge clk);
+            wr_en = 1;
+            wr_data = 8'(i);
+
+            @(negedge clk);
+            wr_en = 0;
+
+            // Read the value
+            rd_en = 1;
+
+            @(negedge clk);
+            rd_en = 0;
+
+            if (rd_data !== 8'(i))
+                $fatal(1,
+                    "Wraparound FAILED at iteration %0d", i);
+
+            if (!empty || count != 0)
+                $fatal(1,
+                    "Wraparound count FAILED at iteration %0d", i);
+        end
+
+        $display("Pointer wraparound test PASSED");
+
+
+
         $finish;
     end
 
