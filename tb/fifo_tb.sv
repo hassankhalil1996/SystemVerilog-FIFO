@@ -158,9 +158,58 @@ module fifo_tb;
             $display("Underflow test PASSED");
         end
 
+        
+
+        // Test: Simultaneous read and write
+
+        // First, insert one value
+        @(negedge clk);
+        wr_en = 1;
+        wr_data = 8'hAA;
+
+        @(negedge clk);
+        wr_en = 0;
+
+        if (count != 1)
+            $fatal(1, "Setup for simultaneous test FAILED");
+
+        // Read AA and write BB on the same clock edge
+        wr_en = 1;
+        rd_en = 1;
+        wr_data = 8'hBB;
+
+        @(negedge clk);
+        wr_en = 0;
+        rd_en = 0;
+
+        // Count should remain 1
+        if (count != 1)
+            $fatal(1, "Simultaneous count test FAILED");
+
+        if (rd_data !== 8'hAA)
+            $fatal(1, "Simultaneous read data FAILED");
+
+        $display("Simultaneous read/write test PASSED");
+
+        // Verify that BB is now stored in the FIFO
+        rd_en = 1;
+
+        @(negedge clk);
+        rd_en = 0;
+
+        if (rd_data !== 8'hBB)
+            $fatal(1, "Simultaneous write data FAILED");
+
+        if (!empty || count != 0)
+            $fatal(1, "FIFO should be empty");
+
+        $display("Simultaneous data integrity test PASSED");
+
 
         $finish;
     end
+
+    
 
 
 endmodule
